@@ -91,92 +91,94 @@ const getLatestNifty = unstable_cache(
   { revalidate: 900 }
 );
 
-const getTopGainers = unstable_cache(
-  async (): Promise<StockInfo[] | null> => {
-    const supabase = createClient();
-    const { data: latestRow } = await supabase
-      .from('top_gainers')
-      .select('updated_at')
-      .order('updated_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+async function getTopGainers(): Promise<StockInfo[] | null> {
+  const supabase = createClient();
+  const { data: latestRow, error: latestError } = await supabase
+    .from('top_gainers')
+    .select('updated_at')
+    .order('updated_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
 
-    if (!latestRow?.updated_at) return [];
+  if (latestError) {
+    console.error('Error fetching latest top gainers timestamp:', latestError);
+    return null;
+  }
 
-    const latestTime = new Date(latestRow.updated_at).getTime();
-    const windowStart = new Date(latestTime - 60 * 1000).toISOString();
-    const windowEnd = new Date(latestTime + 60 * 1000).toISOString();
+  if (!latestRow?.updated_at) return [];
 
-    const { data, error } = await supabase
-      .from('top_gainers')
-      .select('*')
-      .gte('updated_at', windowStart)
-      .lte('updated_at', windowEnd)
-      .limit(25);
+  const latestTime = new Date(latestRow.updated_at).getTime();
+  const windowStart = new Date(latestTime - 60 * 1000).toISOString();
+  const windowEnd = new Date(latestTime + 60 * 1000).toISOString();
 
-    if (error) {
-      console.error('Error fetching top gainers:', error);
-      return null;
-    }
-    const mapped = (data ?? []).map((row: any) => ({
-      name: row.name,
-      price: row.price,
-      change: row.change,
-      changePercent: row.change_percent,
-      report_url: row.report_url ?? null,
-      profit_probability: row.profit_probability ?? null,
-      short_term_gain_potential: row.short_term_gain_potential === true || row.shortterm === true || String(row.short_term_gain_potential).toLowerCase() === 'true' || String(row.shortterm).toLowerCase() === 'true',
-      updated_at: row.updated_at,
-    }));
-    return mapped as unknown as StockInfo[];
-  },
-  ['top-gainers'],
-  { revalidate: 3600 }
-);
+  const { data, error } = await supabase
+    .from('top_gainers')
+    .select('*')
+    .gte('updated_at', windowStart)
+    .lte('updated_at', windowEnd)
+    .limit(25);
+
+  if (error) {
+    console.error('Error fetching top gainers:', error);
+    return null;
+  }
+  const mapped = (data ?? []).map((row: any) => ({
+    name: row.name,
+    price: row.price,
+    change: row.change,
+    changePercent: row.change_percent,
+    report_url: row.report_url ?? null,
+    profit_probability: row.profit_probability ?? null,
+    short_term_gain_potential: row.short_term_gain_potential === true || row.shortterm === true || String(row.short_term_gain_potential).toLowerCase() === 'true' || String(row.shortterm).toLowerCase() === 'true',
+    updated_at: row.updated_at,
+  }));
+  return mapped as unknown as StockInfo[];
+}
 
 // Top losers fetch function (kept in sync, commented out usage for now)
-const getTopLosers = unstable_cache(
-  async (): Promise<StockInfo[] | null> => {
-    const supabase = createClient();
-    const { data: latestRow } = await supabase
-      .from('top_losers')
-      .select('updated_at')
-      .order('updated_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+async function getTopLosers(): Promise<StockInfo[] | null> {
+  const supabase = createClient();
+  const { data: latestRow, error: latestError } = await supabase
+    .from('top_losers')
+    .select('updated_at')
+    .order('updated_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
 
-    if (!latestRow?.updated_at) return [];
+  if (latestError) {
+    console.error('Error fetching latest top losers timestamp:', latestError);
+    return null;
+  }
 
-    const latestTime = new Date(latestRow.updated_at).getTime();
-    const windowStart = new Date(latestTime - 60 * 1000).toISOString();
-    const windowEnd = new Date(latestTime + 60 * 1000).toISOString();
+  if (!latestRow?.updated_at) return [];
 
-    const { data, error } = await supabase
-      .from('top_losers')
-      .select('*')
-      .gte('updated_at', windowStart)
-      .lte('updated_at', windowEnd)
-      .limit(25);
+  const latestTime = new Date(latestRow.updated_at).getTime();
+  const windowStart = new Date(latestTime - 60 * 1000).toISOString();
+  const windowEnd = new Date(latestTime + 60 * 1000).toISOString();
 
-    if (error) {
-      console.error('Error fetching top losers:', error);
-      return null;
-    }
-    const mapped = (data ?? []).map((row: any) => ({
-      name: row.name,
-      price: row.price,
-      change: row.change,
-      changePercent: row.change_percent,
-      report_url: row.report_url ?? null,
-      profit_probability: row.profit_probability ?? null,
-      short_term_gain_potential: row.short_term_gain_potential === true || row.shortterm === true || String(row.short_term_gain_potential).toLowerCase() === 'true' || String(row.shortterm).toLowerCase() === 'true',
-      updated_at: row.updated_at,
-    }));
-    return mapped as unknown as StockInfo[];
-  },
-  ['top-losers'],
-  { revalidate: 3600 }
-);
+  const { data, error } = await supabase
+    .from('top_losers')
+    .select('*')
+    .gte('updated_at', windowStart)
+    .lte('updated_at', windowEnd)
+    .limit(25);
+
+  if (error) {
+    console.error('Error fetching top losers:', error);
+    return null;
+  }
+  const mapped = (data ?? []).map((row: any) => ({
+    name: row.name,
+    price: row.price,
+    change: row.change,
+    changePercent: row.change_percent,
+    report_url: row.report_url ?? null,
+    profit_probability: row.profit_probability ?? null,
+    short_term_gain_potential: row.short_term_gain_potential === true || row.shortterm === true || String(row.short_term_gain_potential).toLowerCase() === 'true' || String(row.shortterm).toLowerCase() === 'true',
+    updated_at: row.updated_at,
+  }));
+  return mapped as unknown as StockInfo[];
+}
 
 function PageContent({
   watchedStock,
